@@ -1,0 +1,27 @@
+tick_hz = 120
+
+[engine]
+base_speed = 600.0
+accel_rate = 1200.0
+max_speed = 2400.0
+fast_multiplier = 2.5
+slow_multiplier = 0.25
+
+[bindings]
+toggle = "NumLock"
+up = "Numpad8"
+down = "Numpad2"
+left = "Numpad4"
+right = "Numpad6"
+up_left = "Numpad7"
+up_right = "Numpad9"
+down_left = "Numpad1"
+down_right = "Numpad3"
+click = "Numpad5"
+button_down = "Numpad0"
+button_up = "NumpadDecimal"
+select_left = "NumpadDivide"
+select_right = "NumpadMultiply"
+select_middle = "NumpadSubtract"
+fast_modifier = "Shift"
+slow_modifier = "Ctrl"
