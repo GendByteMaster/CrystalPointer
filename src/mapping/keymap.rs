@@ -1,25 +1,31 @@
+//! Translate raw input events into engine actions.
+
 use crate::core::direction::DirectionKey;
 use crate::core::engine::{Action, ModifierKey};
 use crate::core::state::MouseButton;
 use crate::input::{KeyCode, KeyEvent, KeyState};
 use crate::config::{Config, KeyBindings};
 
+/// Keymap constructed from configuration.
 #[derive(Debug)]
 pub struct Keymap {
     bindings: KeyBindings,
 }
 
+/// Errors encountered while building the keymap.
 #[derive(Debug)]
 pub struct KeymapError {
     pub message: String,
 }
 
 impl Keymap {
+    /// Build a keymap from the loaded configuration.
     pub fn from_config(config: &Config) -> Result<Self, KeymapError> {
         let bindings = KeyBindings::try_from(&config.bindings)?;
         Ok(Self { bindings })
     }
 
+    /// Map a key event into one or more engine actions.
     pub fn map_event(&self, event: KeyEvent) -> Vec<Action> {
         let mut actions = Vec::new();
 
@@ -42,6 +48,8 @@ impl Keymap {
         if event.state == KeyState::Pressed {
             if event.code == self.bindings.click {
                 actions.push(Action::Click);
+            } else if event.code == self.bindings.double_click {
+                actions.push(Action::DoubleClick);
             } else if event.code == self.bindings.button_down {
                 actions.push(Action::ButtonDown);
             } else if event.code == self.bindings.button_up {
@@ -59,6 +67,7 @@ impl Keymap {
     }
 }
 
+/// Map directional keys to press/release actions.
 fn map_direction(event: KeyEvent, bindings: &KeyBindings) -> Vec<Action> {
     let pressed = event.state == KeyState::Pressed;
     let mut dirs = Vec::new();
@@ -100,6 +109,7 @@ fn map_direction(event: KeyEvent, bindings: &KeyBindings) -> Vec<Action> {
         .collect()
 }
 
+/// Map modifier key presses and releases.
 fn map_modifier(event: KeyEvent, bindings: &KeyBindings) -> Option<Action> {
     let pressed = event.state == KeyState::Pressed;
     if event.code == bindings.fast_modifier {
@@ -119,6 +129,7 @@ fn map_modifier(event: KeyEvent, bindings: &KeyBindings) -> Option<Action> {
     None
 }
 
+/// Parse a key binding string into an internal key code.
 impl TryFrom<&crate::config::KeyBindingsConfig> for KeyBindings {
     type Error = KeymapError;
 
@@ -134,6 +145,7 @@ impl TryFrom<&crate::config::KeyBindingsConfig> for KeyBindings {
             down_left: parse_key_code(&config.down_left)?,
             down_right: parse_key_code(&config.down_right)?,
             click: parse_key_code(&config.click)?,
+            double_click: parse_key_code(&config.double_click)?,
             button_down: parse_key_code(&config.button_down)?,
             button_up: parse_key_code(&config.button_up)?,
             select_left: parse_key_code(&config.select_left)?,
@@ -145,6 +157,7 @@ impl TryFrom<&crate::config::KeyBindingsConfig> for KeyBindings {
     }
 }
 
+/// Convert a string such as "Numpad8" into a KeyCode.
 fn parse_key_code(value: &str) -> Result<KeyCode, KeymapError> {
     let normalized = value.trim().to_ascii_lowercase();
     let code = match normalized.as_str() {

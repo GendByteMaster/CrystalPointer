@@ -1,27 +1,40 @@
+# Tick rate for the engine loop, in Hz.
 tick_hz = 120
 
 [engine]
-base_speed = 600.0
+# Base movement speed when a direction is first held.
+base_speed = 50.0
+# Acceleration rate applied while holding a direction.
 accel_rate = 1200.0
+# Maximum speed cap after acceleration.
 max_speed = 2400.0
+# Speed multiplier when the fast modifier is held.
 fast_multiplier = 2.5
+# Speed multiplier when the slow modifier is held.
 slow_multiplier = 0.25
 
 [bindings]
+# Toggle engine on/off.
 toggle = "NumLock"
+# Cardinal directions.
 up = "Numpad8"
 down = "Numpad2"
 left = "Numpad4"
 right = "Numpad6"
+# Diagonal directions.
 up_left = "Numpad7"
 up_right = "Numpad9"
 down_left = "Numpad1"
 down_right = "Numpad3"
+# Click and drag actions.
 click = "Numpad5"
+double_click = "NumpadAdd"
 button_down = "Numpad0"
 button_up = "NumpadDecimal"
+# Active button selection.
 select_left = "NumpadDivide"
 select_right = "NumpadMultiply"
 select_middle = "NumpadSubtract"
+# Speed modifiers.
 fast_modifier = "Shift"
 slow_modifier = "Ctrl"

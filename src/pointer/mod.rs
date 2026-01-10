@@ -1,3 +1,5 @@
+//! Pointer backends for emitting cursor and button commands.
+
 pub mod traits;
 pub mod windows;
 pub mod linux;

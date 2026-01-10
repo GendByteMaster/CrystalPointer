@@ -1,14 +1,24 @@
+//! Tick-based motion engine and command generation.
+//!
+//! The engine consumes actions derived from input events and emits pointer
+//! commands on a fixed tick cadence. Movement is velocity based, with optional
+//! acceleration, diagonal normalization, and modifier scaling.
+
 use super::accel::{AccelConfig, AccelState};
 use super::direction::DirectionKey;
 use super::motion::compute_delta;
-use super::state::{EngineState, Modifiers, MouseButton};
+use super::state::{EngineState, Modifiers, MouseButton, SpeedMode};
 
+/// Logical modifier keys that affect movement speed.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ModifierKey {
     Fast,
     Slow,
 }
 
+/// High-level actions emitted by the keymap and UI.
+///
+/// Actions mutate engine state or request pointer commands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
     ToggleActive,
@@ -17,11 +27,20 @@ pub enum Action {
     ModifierPress(ModifierKey),
     ModifierRelease(ModifierKey),
     SetActiveButton(MouseButton),
+    SetSpeedMode(SpeedMode),
+    SetBaseSpeed(f32),
+    SetAccelRate(f32),
+    SetMaxSpeed(f32),
+    SetFastMultiplier(f32),
+    SetSlowMultiplier(f32),
+    SetNormalizeDiagonal(bool),
     Click,
+    DoubleClick,
     ButtonDown,
     ButtonUp,
 }
 
+/// Output commands forwarded to a pointer backend.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Command {
     Move { dx: f32, dy: f32 },
@@ -30,6 +49,7 @@ pub enum Command {
     Click(MouseButton),
 }
 
+/// Runtime configuration for the motion engine.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EngineConfig {
     pub base_speed: f32,
@@ -37,6 +57,7 @@ pub struct EngineConfig {
     pub max_speed: f32,
     pub fast_multiplier: f32,
     pub slow_multiplier: f32,
+    pub normalize_diagonal: bool,
 }
 
 impl Default for EngineConfig {
@@ -47,10 +68,12 @@ impl Default for EngineConfig {
             max_speed: 2400.0,
             fast_multiplier: 2.5,
             slow_multiplier: 0.25,
+            normalize_diagonal: true,
         }
     }
 }
 
+/// Tick-driven engine that maintains movement state and emits pointer commands.
 #[derive(Debug)]
 pub struct Engine {
     config: EngineConfig,
@@ -59,6 +82,7 @@ pub struct Engine {
 }
 
 impl Engine {
+    /// Create a new engine with the supplied configuration.
     pub fn new(config: EngineConfig) -> Self {
         Self {
             config,
@@ -67,10 +91,12 @@ impl Engine {
         }
     }
 
+    /// Read-only access to the current engine state.
     pub fn state(&self) -> &EngineState {
         &self.state
     }
 
+    /// Apply a single action and return any immediate commands.
     pub fn handle_action(&mut self, action: Action) -> Vec<Command> {
         match action {
             Action::ToggleActive => {
@@ -101,7 +127,45 @@ impl Engine {
                 self.state.active_button = button;
                 Vec::new()
             }
+            Action::SetSpeedMode(mode) => {
+                self.state.speed_mode = mode;
+                Vec::new()
+            }
+            Action::SetBaseSpeed(value) => {
+                self.config.base_speed = value;
+                Vec::new()
+            }
+            Action::SetAccelRate(value) => {
+                self.config.accel_rate = value;
+                Vec::new()
+            }
+            Action::SetMaxSpeed(value) => {
+                self.config.max_speed = value;
+                Vec::new()
+            }
+            Action::SetFastMultiplier(value) => {
+                self.config.fast_multiplier = value;
+                Vec::new()
+            }
+            Action::SetSlowMultiplier(value) => {
+                self.config.slow_multiplier = value;
+                Vec::new()
+            }
+            Action::SetNormalizeDiagonal(enabled) => {
+                self.config.normalize_diagonal = enabled;
+                Vec::new()
+            }
             Action::Click => self.emit_if_active(Command::Click(self.state.active_button)),
+            Action::DoubleClick => {
+                if self.state.active {
+                    vec![
+                        Command::Click(self.state.active_button),
+                        Command::Click(self.state.active_button),
+                    ]
+                } else {
+                    Vec::new()
+                }
+            }
             Action::ButtonDown => {
                 self.emit_if_active(Command::ButtonDown(self.state.active_button))
             }
@@ -109,6 +173,9 @@ impl Engine {
         }
     }
 
+    /// Advance the engine by one tick and emit movement commands.
+    ///
+    /// The engine only moves when active and at least one direction is held.
     pub fn tick(&mut self, dt: f32) -> Vec<Command> {
         if !self.state.active {
             return Vec::new();
@@ -128,10 +195,12 @@ impl Engine {
         });
 
         speed = apply_modifiers(speed, self.state.modifiers, self.config);
-        let (dx, dy) = compute_delta(direction, speed, dt);
+        speed *= mode_multiplier(self.state.speed_mode, self.config);
+        let (dx, dy) = compute_delta(direction, speed, dt, self.config.normalize_diagonal);
         vec![Command::Move { dx, dy }]
     }
 
+    /// Emit a command only when the engine is active.
     fn emit_if_active(&self, command: Command) -> Vec<Command> {
         if self.state.active {
             vec![command]
@@ -141,6 +210,7 @@ impl Engine {
     }
 }
 
+/// Update modifier state for press/release actions.
 fn set_modifier(modifiers: &mut Modifiers, key: ModifierKey, pressed: bool) {
     match key {
         ModifierKey::Fast => modifiers.fast = pressed,
@@ -148,6 +218,7 @@ fn set_modifier(modifiers: &mut Modifiers, key: ModifierKey, pressed: bool) {
     }
 }
 
+/// Apply transient modifier scaling to a base speed.
 fn apply_modifiers(mut speed: f32, modifiers: Modifiers, config: EngineConfig) -> f32 {
     if modifiers.fast {
         speed *= config.fast_multiplier;
@@ -156,6 +227,15 @@ fn apply_modifiers(mut speed: f32, modifiers: Modifiers, config: EngineConfig) -
         speed *= config.slow_multiplier;
     }
     speed
+}
+
+/// Convert a speed mode into a multiplier.
+fn mode_multiplier(mode: SpeedMode, config: EngineConfig) -> f32 {
+    match mode {
+        SpeedMode::Precise => config.slow_multiplier,
+        SpeedMode::Normal => 1.0,
+        SpeedMode::Fast => config.fast_multiplier,
+    }
 }
 
 #[cfg(test)]
@@ -178,6 +258,7 @@ mod tests {
             max_speed: 10.0,
             fast_multiplier: 2.0,
             slow_multiplier: 0.5,
+            normalize_diagonal: true,
         });
 
         engine.handle_action(Action::ToggleActive);

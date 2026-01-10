@@ -1,12 +1,20 @@
+//! Application orchestration for the engine loop.
+//!
+//! The `App` owns the engine, input backend, pointer backend, and keymap. It
+//! exposes `update` for ticked processing and convenience helpers for UI-driven
+//! actions.
+
 use std::time::{Duration, Instant};
 
 use crate::config::{Config, ConfigError};
-use crate::core::engine::{Command, Engine};
+use crate::core::engine::{Action, Command, Engine};
+use crate::core::state::EngineState;
 use crate::core::timing::TickTimer;
 use crate::input::InputBackend;
 use crate::mapping::{Keymap, KeymapError};
 use crate::pointer::{PointerBackend, PointerCommandError};
 
+/// Application errors surfaced by the runtime loop.
 #[derive(Debug)]
 pub enum AppError {
     Config(ConfigError),
@@ -14,6 +22,7 @@ pub enum AppError {
     Pointer(PointerCommandError),
 }
 
+/// High-level application controller for the engine loop.
 pub struct App<I: InputBackend, P: PointerBackend> {
     engine: Engine,
     input: I,
@@ -23,6 +32,7 @@ pub struct App<I: InputBackend, P: PointerBackend> {
 }
 
 impl<I: InputBackend, P: PointerBackend> App<I, P> {
+    /// Create a new app instance from config and backends.
     pub fn new(config: Config, input: I, pointer: P) -> Result<Self, AppError> {
         let keymap = Keymap::from_config(&config).map_err(AppError::Keymap)?;
         let engine = Engine::new(config.engine.to_engine_config());
@@ -37,6 +47,7 @@ impl<I: InputBackend, P: PointerBackend> App<I, P> {
         })
     }
 
+    /// Process input events and advance the engine based on elapsed time.
     pub fn update(&mut self, elapsed: f32) -> Result<(), AppError> {
         let events = self.input.poll_events();
         for event in events {
@@ -57,6 +68,19 @@ impl<I: InputBackend, P: PointerBackend> App<I, P> {
         Ok(())
     }
 
+    /// Apply a single action and dispatch any resulting commands.
+    pub fn apply_action(&mut self, action: Action) -> Result<(), AppError> {
+        let commands = self.engine.handle_action(action);
+        self.dispatch(commands)?;
+        Ok(())
+    }
+
+    /// Return a snapshot of the current engine state.
+    pub fn engine_state(&self) -> EngineState {
+        *self.engine.state()
+    }
+
+    /// Run the update loop for a fixed duration (headless or test mode).
     pub fn run_for(&mut self, duration: Duration) -> Result<(), AppError> {
         let start = Instant::now();
         let mut last = start;
@@ -70,6 +94,7 @@ impl<I: InputBackend, P: PointerBackend> App<I, P> {
         Ok(())
     }
 
+    /// Dispatch commands to the pointer backend.
     fn dispatch(&mut self, commands: Vec<Command>) -> Result<(), AppError> {
         for command in commands {
             self.pointer

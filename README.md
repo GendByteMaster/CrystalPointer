@@ -8,7 +8,7 @@ rather than key-repeat.
 ## Status
 
 - Core engine and key mapping are implemented.
-- OS input/pointer backends are currently stubbed/no-op.
+- Windows input and pointer backends are implemented; Linux/macOS are stubbed/no-op.
 - The Slint UI is a configuration surface and exposes properties/callbacks for
   integration.
 
@@ -16,7 +16,7 @@ rather than key-repeat.
 
 - Tick-based motion loop with acceleration
 - Normalized diagonal speed
-- Click, button down/up, and active-button selection
+- Click, double click, button down/up, and active-button selection
 - Fast and precision modifiers
 - Configurable TOML keymap
 - OS backends as adapters (input and pointer)
@@ -28,6 +28,13 @@ rather than key-repeat.
 The core holds state, timing, motion, acceleration, and mapping logic. Input
 backends capture key events per OS, and pointer backends emit cursor/mouse
 commands per OS.
+
+## Documentation
+
+- Architecture overview: `docs/ARCHITECTURE.md`
+- Configuration reference: `docs/CONFIGURATION.md`
+- Platform backends: `docs/PLATFORMS.md`
+- UI integration: `docs/UI.md`
 
 ## Repository layout
 
@@ -70,6 +77,8 @@ cargo run -- --run-for-ms 1000
 ## Configuration
 
 Configuration is loaded from a TOML file (see `config/default.toml`).
+Runtime-only settings such as diagonal normalization are controlled from the UI
+and are not yet persisted back to the config file.
 
 ### Top-level
 
@@ -98,6 +107,7 @@ up_right = "Numpad9"
 down_left = "Numpad1"
 down_right = "Numpad3"
 click = "Numpad5"
+double_click = "NumpadAdd"
 button_down = "Numpad0"
 button_up = "NumpadDecimal"
 select_left = "NumpadDivide"
@@ -109,6 +119,32 @@ slow_modifier = "Ctrl"
 
 Supported key codes include numpad digits, `NumpadDecimal`, `NumpadDivide`,
 `NumpadMultiply`, `NumpadSubtract`, `NumpadAdd`, `NumLock`, `Shift`, and `Ctrl`.
+
+## Windows numpad controls (default)
+
+Movement:
+
+- 8: up
+- 2: down
+- 4: left
+- 6: right
+- 7: up-left
+- 9: up-right
+- 1: down-left
+- 3: down-right
+
+Clicks and drag:
+
+- 5: click (left button)
+- +: double click
+- 0: button down
+- .: button up
+
+Active button selection:
+
+- /: left button
+- *: right button
+- -: middle button
 
 ## UI
 

@@ -1,3 +1,5 @@
+//! Input backends for platform-specific key capture.
+
 pub mod traits;
 pub mod windows;
 pub mod linux;
