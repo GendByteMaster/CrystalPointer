@@ -151,7 +151,9 @@ mod imp {
             }
             code if code == VK_MENU.0 as u32 => None,
             _ => {
-                if is_extended {
+                let numlock_on = numlock_is_on();
+                // Allow extended navigation VKs when NumLock is off so keypad still maps.
+                if is_extended && numlock_on {
                     return None;
                 }
                 match vk {
@@ -211,8 +213,20 @@ mod imp {
 
     /// Read async key state and normalize by numlock mode.
     fn key_is_down(code: KeyCode, numlock_on: bool) -> bool {
-        let state = unsafe { GetAsyncKeyState(vk_for_code(code, numlock_on)) } as u16;
-        (state & 0x8000) != 0
+        let primary_vk = vk_for_code(code, numlock_on);
+        let state = unsafe { GetAsyncKeyState(primary_vk) } as u16;
+        if (state & 0x8000) != 0 {
+            return true;
+        }
+        if numlock_on {
+            return false;
+        }
+        let fallback_vk = vk_for_code(code, true);
+        if fallback_vk == primary_vk {
+            return false;
+        }
+        let fallback_state = unsafe { GetAsyncKeyState(fallback_vk) } as u16;
+        (fallback_state & 0x8000) != 0
     }
 
     /// Resolve the index into the polled key array, if tracked.

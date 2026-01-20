@@ -161,21 +161,21 @@ impl TryFrom<&crate::config::KeyBindingsConfig> for KeyBindings {
 fn parse_key_code(value: &str) -> Result<KeyCode, KeymapError> {
     let normalized = value.trim().to_ascii_lowercase();
     let code = match normalized.as_str() {
-        "numpad0" => KeyCode::Numpad0,
-        "numpad1" => KeyCode::Numpad1,
-        "numpad2" => KeyCode::Numpad2,
-        "numpad3" => KeyCode::Numpad3,
-        "numpad4" => KeyCode::Numpad4,
-        "numpad5" => KeyCode::Numpad5,
-        "numpad6" => KeyCode::Numpad6,
-        "numpad7" => KeyCode::Numpad7,
-        "numpad8" => KeyCode::Numpad8,
-        "numpad9" => KeyCode::Numpad9,
-        "numpaddecimal" => KeyCode::NumpadDecimal,
-        "numpaddivide" => KeyCode::NumpadDivide,
-        "numpadmultiply" => KeyCode::NumpadMultiply,
-        "numpadsubtract" => KeyCode::NumpadSubtract,
-        "numpadadd" => KeyCode::NumpadAdd,
+        "numpad0" | "0" => KeyCode::Numpad0,
+        "numpad1" | "1" => KeyCode::Numpad1,
+        "numpad2" | "2" => KeyCode::Numpad2,
+        "numpad3" | "3" => KeyCode::Numpad3,
+        "numpad4" | "4" => KeyCode::Numpad4,
+        "numpad5" | "5" => KeyCode::Numpad5,
+        "numpad6" | "6" => KeyCode::Numpad6,
+        "numpad7" | "7" => KeyCode::Numpad7,
+        "numpad8" | "8" => KeyCode::Numpad8,
+        "numpad9" | "9" => KeyCode::Numpad9,
+        "numpaddecimal" | "." | "," => KeyCode::NumpadDecimal,
+        "numpaddivide" | "/" => KeyCode::NumpadDivide,
+        "numpadmultiply" | "*" => KeyCode::NumpadMultiply,
+        "numpadsubtract" | "-" => KeyCode::NumpadSubtract,
+        "numpadadd" | "+" => KeyCode::NumpadAdd,
         "numlock" => KeyCode::NumLock,
         "shift" => KeyCode::Shift,
         "ctrl" => KeyCode::Ctrl,
@@ -190,7 +190,7 @@ fn parse_key_code(value: &str) -> Result<KeyCode, KeymapError> {
 
 #[cfg(test)]
 mod tests {
-    use super::Keymap;
+    use super::{parse_key_code, Keymap};
     use crate::config::Config;
     use crate::input::{KeyCode, KeyEvent, KeyState};
 
@@ -205,5 +205,43 @@ mod tests {
         });
 
         assert_eq!(actions.len(), 1);
+    }
+
+    #[test]
+    fn symbol_aliases_parse() {
+        let cases = [
+            ("/", KeyCode::NumpadDivide),
+            ("*", KeyCode::NumpadMultiply),
+            ("-", KeyCode::NumpadSubtract),
+            ("+", KeyCode::NumpadAdd),
+            (".", KeyCode::NumpadDecimal),
+            (",", KeyCode::NumpadDecimal),
+        ];
+
+        for (input, expected) in cases {
+            let code = parse_key_code(input).expect("alias should parse");
+            assert_eq!(code, expected, "alias {}", input);
+        }
+    }
+
+    #[test]
+    fn digit_aliases_parse() {
+        let cases = [
+            ("0", KeyCode::Numpad0),
+            ("1", KeyCode::Numpad1),
+            ("2", KeyCode::Numpad2),
+            ("3", KeyCode::Numpad3),
+            ("4", KeyCode::Numpad4),
+            ("5", KeyCode::Numpad5),
+            ("6", KeyCode::Numpad6),
+            ("7", KeyCode::Numpad7),
+            ("8", KeyCode::Numpad8),
+            ("9", KeyCode::Numpad9),
+        ];
+
+        for (input, expected) in cases {
+            let code = parse_key_code(input).expect("alias should parse");
+            assert_eq!(code, expected, "alias {}", input);
+        }
     }
 }

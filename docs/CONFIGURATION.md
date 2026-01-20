@@ -25,6 +25,8 @@ Each entry maps a logical action to a key code string. Supported codes are:
 - `Numpad0`..`Numpad9`
 - `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply`, `NumpadSubtract`, `NumpadAdd`
 - `NumLock`, `Shift`, `Ctrl`
+- Digit aliases for numpad keys: `0`..`9`
+- Symbol aliases for numpad operators and decimal: `/`, `*`, `-`, `+`, `.`, `,`
 
 Actions include:
 

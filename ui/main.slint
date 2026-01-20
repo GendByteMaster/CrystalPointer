@@ -1,59 +1,65 @@
 ﻿import { Slider, ScrollView } from "std-widgets.slint";
 
-// Shared color palette for the app UI.
+// Apple HIG Dark Mode Palette
 export global Palette {
-    out property <color> background: #0E1117;
-    out property <color> background_panel: #111923;
-    out property <color> glow_primary: #1C2E2B;
-    out property <color> glow_secondary: #2C2217;
-    out property <color> text_primary: #F2EFE8;
-    out property <color> text_secondary: #C7C2B8;
-    out property <color> text_tertiary: #8D877D;
-    out property <color> control_fill: #1A212B;
-    out property <color> control_fill_pressed: #262E3A;
-    out property <color> control_surface: #232C38;
-    out property <color> control_knob: #F2EFE8;
-    out property <color> accent: #D5964A;
-    out property <color> focus_tint: #D5964A26;
-    out property <color> outline: #313A46;
-    out property <color> status_enabled: #8ED1A8;
-    out property <color> status_disabled: #8D877D;
+    // Backgrounds
+    out property <color> background: #000000; // Pure black for OLED/Deep depth
+    out property <color> background_secondary: #1C1C1E; // System Gray 6 (Grouped backgrounds)
+    out property <color> background_tertiary: #2C2C2E; // System Gray 5 (Elevated)
+    
+    // Text
+    out property <color> text_primary: #FFFFFF; // Label Color (100%)
+    out property <color> text_secondary: #EBEBF599; // Label Color (Secondary ~60%)
+    out property <color> text_tertiary: #EBEBF54D; // Label Color (Tertiary ~30%)
+
+    // Controls
+    out property <color> control_fill: #7676803D; // Fill for search bars, tracks, etc.
+    out property <color> control_fill_pressed: #7676805D;
+    out property <color> control_surface: #636366; // System Gray 3
+    out property <color> control_knob: #FFFFFF;
+    
+    // Accents (Crystal Amber - Customized HIG Orange/Gold)
+    out property <color> accent: #FF9F0A;
+    out property <color> accent_dim: #FF9F0A40;
+    out property <color> outline: #38383A; // Separator Color
+    out property <color> status_enabled: #30D158; // System Green
+    out property <color> status_disabled: #FF453A; // System Red
 }
 
-// Layout and spacing constants used across the UI.
 export global Metrics {
-    out property <length> content_inset: 24px;
-    out property <length> section_gap: 18px;
-    out property <length> row_height: 36px;
-    out property <length> label_width: 160px;
-    out property <length> control_gap: 12px;
-    out property <length> value_width: 64px;
-    out property <length> view_top_padding: 14px;
-    out property <length> view_bottom_padding: 24px;
+    out property <length> content_inset: 20px; // HIG Standard
+    out property <length> section_gap: 24px; // Grouped table spacing
+    out property <length> row_height: 44px; // Standard touch target
+    out property <length> label_width: 140px;
+    out property <length> control_gap: 10px;
+    out property <length> value_width: 60px;
+    out property <length> view_top_padding: 20px;
+    out property <length> view_bottom_padding: 30px;
 }
 
-// Focus ring that can be positioned around a target element.
+// Subtle focus ring for keyboard navigation
 component FocusRing inherits Rectangle {
     in property <bool> has_focus;
-    in property <length> inset: 2px;
-    in property <length> target_radius;
+    in property <length> inset: -3px;
+    in property <length> target_radius: 0px;
     in property <length> target_width;
     in property <length> target_height;
-    x: -root.inset;
-    y: -root.inset;
-    width: root.target_width + root.inset * 2;
-    height: root.target_height + root.inset * 2;
-    background: Palette.focus_tint;
-    border-width: 0px;
-    border-radius: root.target_radius + root.inset;
-    opacity: root.has_focus ? 0.9 : 0;
+    x: root.inset;
+    y: root.inset;
+    width: root.target_width + (root.inset * -2);
+    height: root.target_height + (root.inset * -2);
+    background: #00000000;
+    border-width: 2px;
+    border-color: Palette.accent_dim; // Softer glow
+    border-radius: root.target_radius + 4px;
+    opacity: root.has_focus ? 1.0 : 0; // Control visibility via color alpha if needed
     animate opacity {
-        duration: 120ms;
-        easing: ease-out;
+        duration: 200ms;
+        easing: ease-in-out;
     }
 }
 
-// Pill-shaped button used for keybind actions.
+// iOS/macOS "Platter" style button
 component PillButton inherits Rectangle {
     in property <string> label;
     in property <color> fill: Palette.control_surface;
@@ -64,29 +70,44 @@ component PillButton inherits Rectangle {
     callback navigate(int);
     callback handle_shortcut(event: KeyEvent) -> EventResult;
     callback clicked;
-    height: 24px;
-    min-width: 96px;
+
+    height: 28px; // Taller touch target
+    min-width: 100px;
     background: touch.pressed ? root.pressed_fill : root.fill;
-    border-width: 1px;
-    border-color: Palette.outline;
-    border-radius: 12px;
-    clip: true;
+    border-radius: 14px; // Full pill shape
+    clip: false; // Allow focus ring to spill
+
+    // Spring animation for press scale
+    property <float> scale: touch.pressed ? 0.96 : 1.0;
+    animate scale {
+        duration: 200ms;
+        easing: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    // Note: Text scale removed as it's not supported on Text element directly. 
+    // We rely on background/opacity changes for feedback.
+
     animate background {
-        duration: 120ms;
+        duration: 200ms;
         easing: ease-out;
     }
+
     FocusRing {
         has_focus: root.has_focus;
+        target_radius: parent.border-radius;
         target_width: parent.width;
         target_height: parent.height;
-        target_radius: parent.border-radius;
     }
 
     Text {
         text: root.label;
+        // Note: PillButton text color logic needs update if we want black on white
+        // If background is transparent/dark (not pressed), text is primary.
+        // If pressed (fill is pressed_fill), text is primary.
+        // We generally keep text white for PillButton unless we change its fill style heavily.
         color: root.text_color;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 13px; // Higher readability
+        font-weight: 500;
         font-family: root.font_family;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -122,46 +143,50 @@ component PillButton inherits Rectangle {
 
     forward-focus: focus_scope;
 }
-// Toggle switch control with keyboard navigation support.
+
+// iOS-style Toggle Switch
 component ToggleSwitch inherits Rectangle {
     in-out property <bool> checked;
-    in property <color> track_active: Palette.accent;
-    in property <color> track_inactive: Palette.control_fill;
+    in property <color> track_active: Palette.status_enabled; // Green
+    in property <color> track_inactive: Palette.control_surface; // Gray
     out property <bool> has_focus: focus_scope.has-focus;
     callback navigate(int);
     callback handle_shortcut(event: KeyEvent) -> EventResult;
     callback toggled(bool);
-    width: 46px;
-    height: 24px;
+
+    width: 51px;
+    height: 31px;
     background: root.checked ? root.track_active : root.track_inactive;
-    border-width: 1px;
-    border-color: root.checked ? root.track_active : Palette.outline;
-    border-radius: 12px;
+    border-radius: 15.5px;
     animate background {
-        duration: 200ms;
+        duration: 250ms;
         easing: ease-in-out;
-    }
-    animate border-color {
-        duration: 200ms;
-        easing: ease-in-out;
-    }
-    FocusRing {
-        has_focus: root.has_focus;
-        target_width: parent.width;
-        target_height: parent.height;
-        target_radius: parent.border-radius;
     }
 
+    FocusRing {
+        has_focus: root.has_focus;
+        target_radius: parent.border-radius;
+        target_width: parent.width;
+        target_height: parent.height;
+        inset: -4px;
+    }
+
+    // White knob with shadow
     knob := Rectangle {
-        width: 20px;
-        height: 20px;
+        width: 27px;
+        height: 27px;
         x: root.checked ? parent.width - self.width - 2px : 2px;
         y: 2px;
         background: Palette.control_knob;
-        border-radius: 10px;
+        border-radius: 13.5px;
+        
+        // Simulating shadow via a sub-rectangle or just relying on contrast for now
+        // Slint doesn't support complex shadows natively easy on all renders, 
+        // but we assume standard renderer handles clean rendering.
+        
         animate x {
-            duration: 200ms;
-            easing: ease-in-out;
+            duration: 300ms;
+            easing: cubic-bezier(0.175, 0.885, 0.32, 1.275); // Overshoot/Spring-like
         }
     }
 
@@ -198,7 +223,7 @@ component ToggleSwitch inherits Rectangle {
     forward-focus: focus_scope;
 }
 
-// Single segment label for the segmented control.
+// Segment Button (Inside SegmentedControl)
 component SegmentButton inherits Rectangle {
     in property <string> label;
     in property <bool> active;
@@ -206,8 +231,9 @@ component SegmentButton inherits Rectangle {
     background: #00000000;
     Text {
         text: root.label;
-        color: root.active ? Palette.text_primary : Palette.text_secondary;
-        font-size: 11px;
+        // Fix: Active text should be Black because the pill is White
+        color: root.active ? #000000 : Palette.text_secondary;
+        font-size: 12px;
         font-weight: root.active ? 600 : 500;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -221,7 +247,7 @@ component SegmentButton inherits Rectangle {
     }
 }
 
-// Segmented control for mode selection.
+// iOS 13+ Segmented Control
 component SegmentedControl inherits Rectangle {
     in-out property <int> selected_index;
     in property <string> left_label;
@@ -232,30 +258,33 @@ component SegmentedControl inherits Rectangle {
     callback handle_shortcut(event: KeyEvent) -> EventResult;
     callback changed(int);
     property <length> segment_width: (root.width - 4px) / 3;
-    height: 28px;
-    background: Palette.control_fill;
-    border-width: 1px;
-    border-color: Palette.outline;
-    border-radius: 14px;
+    height: 32px;
+    background: Palette.control_fill; // Translucent gray
+    border-radius: 9px;
 
     FocusRing {
         has_focus: root.has_focus;
+        target_radius: parent.border-radius;
         target_width: parent.width;
         target_height: parent.height;
-        target_radius: parent.border-radius;
-        inset: 2px;
+        inset: -2px;
     }
 
+    // Sliding white pill
     Rectangle {
         width: root.segment_width;
         height: parent.height - 4px;
         x: 2px + (root.segment_width) * root.selected_index;
         y: 2px;
-        background: Palette.control_surface;
-        border-radius: 12px;
+        background: Palette.control_knob; // White
+        border-radius: 7px;
+        
+        // Shadow for elevation
+        // (Simulated via adjacent opaque rect or just rely on contrast for now)
+        
         animate x {
-            duration: 200ms;
-            easing: ease-in-out;
+            duration: 300ms;
+            easing: cubic-bezier(0.175, 0.885, 0.32, 1.275); // Overshoot/Spring-like
         }
     }
 
@@ -320,6 +349,7 @@ component SegmentedControl inherits Rectangle {
 
     forward-focus: focus_scope;
 }
+
 // Slider wrapper with focus handling and keyboard control.
 component FocusSlider inherits Rectangle {
     in property <float> minimum: 0;
@@ -331,26 +361,21 @@ component FocusSlider inherits Rectangle {
     callback navigate(int);
     callback handle_shortcut(event: KeyEvent) -> EventResult;
     callback value_changed(float);
+
     width: root.slider_width;
-    height: 22px;
-    background: Palette.control_fill;
-    border-width: 1px;
-    border-color: Palette.outline;
-    border-radius: 8px;
-    clip: true;
+    height: 30px; // Taller hit area
+    background: #00000000;
     FocusRing {
         has_focus: root.has_focus;
+        target_radius: 8px;
         target_width: parent.width;
         target_height: parent.height;
-        target_radius: 8px;
-        inset: 2px;
+        inset: 4px;
     }
 
     Slider {
-        width: root.slider_width - 8px;
-        height: 14px;
-        x: 4px;
-        y: 4px;
+        width: root.slider_width;
+        height: 30px;
         minimum: root.minimum;
         maximum: root.maximum;
         step: root.step;
@@ -400,24 +425,27 @@ component ListRow inherits Rectangle {
     in property <length> label_width: Metrics.label_width;
     height: root.shown ? root.row_height : 0px;
     visible: root.shown;
-    background: root.focused ? Palette.focus_tint : Palette.control_fill;
+    background: root.focused ? Palette.accent_dim : Palette.control_fill;
+    
+    // Add subtle border for definition
     border-width: 1px;
-    border-color: Palette.outline;
-    border-radius: 10px;
+    border-color: #FFFFFF0D; // ~5% white opacity
+    border-radius: 12px; // Slightly rounder
+    
     animate background {
         duration: 120ms;
         easing: ease-out;
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 16px; // More breathing room
+        padding-right: 16px;
         spacing: Metrics.control_gap;
         alignment: space-between;
         Text {
             text: root.label;
             color: Palette.text_primary;
-            font-size: 13px;
+            font-size: 14px; // Slightly larger for readability
             font-weight: 500;
             width: root.label_width;
             vertical-alignment: center;
@@ -436,23 +464,25 @@ component KeybindRow inherits Rectangle {
     callback clicked;
     callback handle_shortcut(event: KeyEvent) -> EventResult;
     height: Metrics.row_height;
-    background: root.has_focus ? Palette.focus_tint : Palette.control_fill;
+    background: root.has_focus ? Palette.accent_dim : Palette.control_fill;
+    
+    // Add subtle border
     border-width: 1px;
-    border-color: Palette.outline;
-    border-radius: 10px;
+    border-color: #FFFFFF0D;
+    border-radius: 12px;
     animate background {
         duration: 120ms;
         easing: ease-out;
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
         spacing: Metrics.control_gap;
         alignment: space-between;
         Text {
             text: root.label;
             color: Palette.text_primary;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 500;
             width: Metrics.label_width;
             vertical-alignment: center;
@@ -496,6 +526,7 @@ component SectionGroup inherits VerticalLayout {
             background: Palette.accent;
             border-radius: 1px;
         }
+
         Text {
             text: root.title;
             font-size: 10px;
@@ -509,6 +540,7 @@ component SectionGroup inherits VerticalLayout {
 // Main application window layout.
 export component MainWindow inherits Window {
     title: "CrystalPointer";
+    icon: @image-url("icon.png");
     width: 440px;
     height: 620px;
     background: Palette.background;
@@ -601,14 +633,15 @@ export component MainWindow inherits Window {
         clip: true;
         background: #00000000;
 
+        // Soft, moving gradient blobs
         Rectangle {
             x: -140px;
             y: -160px;
             width: 320px;
             height: 320px;
-            background: Palette.glow_primary;
+            background: @radial-gradient(circle, Palette.accent_dim, #00000000);
             border-radius: 160px;
-            opacity: 0.45;
+            opacity: 0.3;
         }
 
         Rectangle {
@@ -616,9 +649,9 @@ export component MainWindow inherits Window {
             y: parent.height - 220px;
             width: 360px;
             height: 360px;
-            background: Palette.glow_secondary;
+            background: @radial-gradient(circle, Palette.status_enabled, #00000000); // Greenish tint for variety
             border-radius: 180px;
-            opacity: 0.35;
+            opacity: 0.15;
         }
 
         Rectangle {
@@ -626,8 +659,8 @@ export component MainWindow inherits Window {
             y: 0px;
             width: parent.width;
             height: 140px;
-            background: Palette.background_panel;
-            opacity: 0.4;
+            background: @linear-gradient(180deg, Palette.background_secondary, #00000000);
+            opacity: 0.6;
         }
     }
     // Primary layout stack for header, tabs, and views.
@@ -636,11 +669,13 @@ export component MainWindow inherits Window {
         spacing: Metrics.control_gap;
         height: 100%;
 
-        // Header with title and engine status indicator.
+        // Header Bar refinements
+            // Header with title and engine status indicator.
         header_bar := Rectangle {
             height: 52px;
             horizontal-stretch: 1;
-            background: Palette.background_panel;
+            background: #00000000; // Transparent, let main bg show
+            // Removed opaque background to feel more airy
             opacity: Math.min(1, root.entrance * 1.1);
 
             HorizontalLayout {
@@ -649,12 +684,19 @@ export component MainWindow inherits Window {
                 padding-top: 10px;
                 padding-bottom: 8px;
                 spacing: 10px;
+                Image {
+                    source: @image-url("icon.png");
+                    width: 24px;
+                    height: 24px;
+                    image-fit: contain;
+                }
                 Text {
                     text: "CrystalPointer";
-                    font-size: 16px;
+                    font-size: 20px; // Larger, bolder title
                     font-weight: 700;
                     color: Palette.text_primary;
                     vertical-alignment: center;
+                    // Add subtle shadow to text? Slint text-shadow not standard property yet.
                 }
 
                 Rectangle {
@@ -662,38 +704,25 @@ export component MainWindow inherits Window {
                 }
 
                 status_wrap := Rectangle {
-                    width: 110px;
-                    height: 24px;
-                    background: Palette.control_fill;
-                    border-radius: 12px;
-                    border-width: 1px;
-                    border-color: Palette.outline;
-
+                    width: 100px;
+                    height: 28px;
+                    background: root.engine_enabled ? Palette.status_enabled : Palette.background_tertiary;
+                    border-radius: 14px;
+                    // Remove border, go for solid fill or minimal look
+                    
                     HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
+                        alignment: center;
                         spacing: 6px;
-                        Rectangle {
-                            width: 8px;
-                            height: 8px;
-                            border-radius: 4px;
-                            background: root.engine_enabled ? Palette.status_enabled : Palette.status_disabled;
-                            animate background {
-                                duration: 160ms;
-                                easing: ease-out;
-                            }
-                        }
-
+                        // Status Dot (only if disabled to show 'off', or always?)
+                        // Let's just center the text on the pill
+                        
                         Text {
-                            text: root.engine_enabled ? "Enabled" : "Disabled";
-                            font-size: 11px;
+                            text: root.engine_enabled ? "Active" : "Disabled";
+                            font-size: 12px;
                             font-weight: 600;
-                            color: root.engine_enabled ? Palette.status_enabled : Palette.status_disabled;
+                            // White text on Green (Enabled) or White on Dark (Disabled)
+                            color: root.engine_enabled ? #000000 : Palette.status_disabled;
                             vertical-alignment: center;
-                            animate color {
-                                duration: 160ms;
-                                easing: ease-out;
-                            }
                         }
                     }
                 }
@@ -725,6 +754,7 @@ export component MainWindow inherits Window {
                     return root.handle_shortcut(e);
                 }
             }
+
             Rectangle {
                 horizontal-stretch: 1;
             }

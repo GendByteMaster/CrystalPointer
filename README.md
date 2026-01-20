@@ -119,6 +119,8 @@ slow_modifier = "Ctrl"
 
 Supported key codes include numpad digits, `NumpadDecimal`, `NumpadDivide`,
 `NumpadMultiply`, `NumpadSubtract`, `NumpadAdd`, `NumLock`, `Shift`, and `Ctrl`.
+Digit aliases for numpad keys (`0`..`9`) and symbol aliases for numpad operators
+and decimal (`/`, `*`, `-`, `+`, `.`, `,`) are also accepted.
 
 ## Windows numpad controls (default)
 
